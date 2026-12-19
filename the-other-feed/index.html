@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The other feed</title>
+<meta name="claude:search" content="A personal reading deck of dossiers on people doing extraordinary work: scientists, doctors, ocean explorers, forest restorers, builders and composers. Open it any time and it deals one dossier, with a 20-second version, the full story, how it works, where to follow the person and longer things to watch or read. You can keep dossiers, follow people, listen, ask Claude questions and have Claude find new people. Each dossier opens as a flat colour cover with large type above a quiet reading column.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&display=swap">
+<style>
+:root {
+  /* Layout idea: every dossier is a paperback. A flat colour cover with heavy condensed type
+     (one colour per kind of work), then a quiet reading column. At desk width the cover pins
+     to the left like a book lying beside the text. */
+  --paper: #F1F2EE;
+  --raise: #FFFFFF;
+  --ink: #14171A;
+  --muted: #59616A;
+  --rule: #D4D8D0;
+
+  /* cover colour, text on the cover, and the same hue tuned for text on paper, per kind */
+  --c-discovery: #2438C9; --on-discovery: #F2F4FF; --t-discovery: #2438C9;
+  --c-cure:      #C92A45; --on-cure:      #FFF3F3; --t-cure:      #B3203A;
+  --c-explore:   #00707D; --on-explore:   #EEFCFB; --t-explore:   #005F6B;
+  --c-restore:   #1D7340; --on-restore:   #F0FBEE; --t-restore:   #17633A;
+  --c-build:     #F0B400; --on-build:     #1B1600; --t-build:     #7D5B00;
+  --c-craft:     #7C36B8; --on-craft:     #FBF3FF; --t-craft:     #6D2CA6;
+
+  --font-display: "Bricolage Grotesque", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Literata", Georgia, "Times New Roman", serif;
+
+  --cover: var(--ink); --on: var(--paper); --accent: var(--ink);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0F1113; --raise: #181B1E; --ink: #E9EBE4; --muted: #9AA2A9; --rule: #2A2F33;
+    --t-discovery: #9DAAFF; --t-cure: #FF8FA0; --t-explore: #5FD0DC;
+    --t-restore: #7DD69A; --t-build: #F5C83A; --t-craft: #CC9BF2;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0F1113; --raise: #181B1E; --ink: #E9EBE4; --muted: #9AA2A9; --rule: #2A2F33;
+  --t-discovery: #9DAAFF; --t-cure: #FF8FA0; --t-explore: #5FD0DC;
+  --t-restore: #7DD69A; --t-build: #F5C83A; --t-craft: #CC9BF2;
+  color-scheme: dark;
+}
+[data-kind="discovery"] { --cover: var(--c-discovery); --on: var(--on-discovery); --accent: var(--t-discovery); }
+[data-kind="cure"]      { --cover: var(--c-cure);      --on: var(--on-cure);      --accent: var(--t-cure); }
+[data-kind="explore"]   { --cover: var(--c-explore);   --on: var(--on-explore);   --accent: var(--t-explore); }
+[data-kind="restore"]   { --cover: var(--c-restore);   --on: var(--on-restore);   --accent: var(--t-restore); }
+[data-kind="build"]     { --cover: var(--c-build);     --on: var(--on-build);     --accent: var(--t-build); }
+[data-kind="craft"]     { --cover: var(--c-craft);     --on: var(--on-craft);     --accent: var(--t-craft); }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--font-body); font-size: 17px; line-height: 1.62;
+  font-optical-sizing: auto;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* ---------- top bar ---------- */
+.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 16px; border-bottom: 1px solid var(--rule);
+  font-family: var(--font-display);
+}
+.mark { font-weight: 800; font-stretch: 80%; font-size: 1.12rem; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+.tabs { display: flex; gap: 2px; }
+.tabs a {
+  text-decoration: none; padding: 7px 11px; border-radius: 999px;
+  font-size: 0.9rem; font-weight: 500; color: var(--muted); white-space: nowrap;
+}
+.tabs a[aria-current="page"] { background: var(--ink); color: var(--paper); }
+
+main { display: block; }
+.wrap { max-width: 720px; margin: 0 auto; padding: 24px 16px 56px; }
+.eyebrow {
+  font-family: var(--font-display); font-size: 0.76rem; font-weight: 600;
+  letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px;
+}
+h2 { font-family: var(--font-display); font-weight: 700; font-stretch: 85%; font-size: 1.5rem; line-height: 1.12; margin: 0 0 10px; text-wrap: balance; }
+.note { color: var(--muted); font-size: 0.9rem; font-family: var(--font-display); line-height: 1.45; }
+
+/* ---------- the dossier ---------- */
+.cover {
+  background: var(--cover); color: var(--on);
+  padding: 18px 16px 20px; display: flex; flex-direction: column; gap: 28px;
+  font-family: var(--font-display);
+}
+.cover-top { display: flex; justify-content: space-between; gap: 12px; font-size: 0.76rem; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; }
+.cover-top span:last-child { text-align: right; }
+.title {
+  margin: 0; font-weight: 800; font-stretch: 76%;
+  font-size: clamp(2.35rem, 10.5vw, 4.4rem); line-height: 0.96; letter-spacing: -0.015em;
+  text-wrap: balance; overflow-wrap: break-word;
+}
+.cover-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.who b { font-size: 1.12rem; font-weight: 700; line-height: 1.2; }
+.who span { font-size: 0.9rem; opacity: 0.86; line-height: 1.3; }
+.pill {
+  border: 1.5px solid currentColor; background: transparent; color: inherit;
+  border-radius: 999px; padding: 7px 14px; font-family: var(--font-display);
+  font-size: 0.9rem; font-weight: 600; white-space: nowrap; line-height: 1.2;
+}
+.pill[aria-pressed="true"] { background: var(--on); color: var(--cover); border-color: var(--on); }
+
+.text { padding: 26px 16px 20px; display: flex; flex-direction: column; gap: 34px; max-width: 66ch; }
+.text > section { min-width: 0; }
+.hook { font-size: 1.32rem; line-height: 1.45; margin: 0; }
+.numbers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; border-top: 2px solid var(--ink); }
+.numbers li { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; gap: 2px; }
+.numbers li:nth-child(even) { padding-left: 12px; border-left: 1px solid var(--rule); }
+.numbers b { font-family: var(--font-display); font-weight: 800; font-stretch: 78%; font-size: 1.9rem; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--accent); overflow-wrap: anywhere; }
+.numbers span { font-family: var(--font-display); font-size: 0.86rem; line-height: 1.3; color: var(--muted); }
+.story p, .block p { margin: 0 0 1em; }
+.story p:last-child, .block p:last-child { margin-bottom: 0; }
+.block h2 { font-size: 1.22rem; }
+.speaking { background: color-mix(in srgb, var(--accent) 13%, transparent); box-shadow: -8px 0 0 color-mix(in srgb, var(--accent) 13%, transparent), 8px 0 0 color-mix(in srgb, var(--accent) 13%, transparent); }
+
+.links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
+.links li { border-bottom: 1px solid var(--rule); }
+.links a { display: flex; gap: 12px; align-items: baseline; padding: 12px 0; text-decoration: none; font-family: var(--font-display); }
+.links a:hover .l-title { text-decoration: underline; }
+.l-tag { flex: 0 0 4.2rem; display: flex; flex-direction: column; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.5; }
+.l-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.l-title { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.l-note { font-size: 0.88rem; color: var(--muted); line-height: 1.4; }
+.sources a { padding: 8px 0; }
+.sources .l-title { font-weight: 400; font-size: 0.92rem; }
+
+.ask { background: var(--raise); border: 1px solid var(--rule); border-radius: 14px; padding: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.chip {
+  border: 1px solid var(--rule); background: transparent; border-radius: 999px;
+  padding: 6px 12px; font-family: var(--font-display); font-size: 0.86rem; line-height: 1.25; text-align: left;
+}
+.chip:hover { border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.row { display: flex; gap: 8px; }
+.row input {
+  flex: 1 1 auto; min-width: 0; border: 1px solid var(--rule); background: var(--paper);
+  border-radius: 10px; padding: 10px 12px; font-family: var(--font-display); font-size: 1rem;
+}
+.btn {
+  border: 0; border-radius: 10px; padding: 10px 16px; background: var(--ink); color: var(--paper);
+  font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; white-space: nowrap; line-height: 1.2;
+}
+.btn.quiet { background: transparent; color: var(--ink); border: 1px solid var(--rule); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.answer { margin: 14px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer-src { margin-top: 10px; }
+
+/* sticky action bar */
+.bar {
+  position: sticky; bottom: 12px; z-index: 5; margin: 6px auto 16px; width: max-content; max-width: calc(100% - 32px);
+  display: flex; gap: 4px; padding: 5px; border-radius: 999px;
+  background: var(--ink); color: var(--paper); font-family: var(--font-display);
+  box-shadow: 0 6px 22px rgba(0,0,0,0.28);
+}
+.bar button {
+  border: 0; background: transparent; color: inherit; border-radius: 999px;
+  padding: 10px 15px; font-weight: 600; font-size: 0.95rem; display: flex; align-items: center; gap: 7px; line-height: 1;
+}
+.bar button[aria-pressed="true"] { background: color-mix(in srgb, var(--paper) 20%, transparent); }
+.bar .next { background: var(--cover); color: var(--on); padding-inline: 20px; }
+.bar svg { width: 17px; height: 17px; flex: none; }
+.bar :focus-visible { outline-color: var(--paper); }
+
+@media (min-width: 960px) {
+  .dossier { display: grid; grid-template-columns: minmax(360px, 40%) minmax(0, 1fr); align-items: start; max-width: 1180px; margin: 0 auto; }
+  .cover { position: sticky; top: 16px; margin: 16px 0 16px 16px; min-height: min(640px, 82vh); justify-content: space-between; padding: 24px 24px 26px; border-radius: 6px; }
+  .title { font-size: clamp(2.6rem, 4.6vw, 4.2rem); }
+  .text { padding: 34px 32px 20px 48px; }
+  .bar { grid-column: 2; margin-left: 48px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover.deal { animation: deal 0.42s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .cover.deal .title { animation: rise 0.5s 0.06s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  @keyframes deal { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes rise { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+
+.notice {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 16px;
+  background: var(--raise); border-bottom: 1px solid var(--rule); font-family: var(--font-display); font-size: 0.95rem;
+}
+.notice span { flex: 1 1 12rem; min-width: 0; }
+.notice .btn { padding: 7px 12px; }
+
+/* ---------- deck + following ---------- */
+.finder { background: var(--raise); border: 1px solid var(--rule); border-radius: 14px; padding: 16px; margin: 0 0 26px; }
+.finder h2 { font-size: 1.22rem; }
+.finder .note { margin: 10px 0 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+.list li { border-bottom: 1px solid var(--rule); }
+.item { display: flex; gap: 12px; align-items: stretch; padding: 13px 0; text-decoration: none; }
+.item .swatch { flex: 0 0 8px; border-radius: 2px; background: var(--cover); }
+.item .i-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.item .i-title { font-family: var(--font-display); font-weight: 700; font-stretch: 85%; font-size: 1.14rem; line-height: 1.18; text-wrap: balance; }
+.item .i-meta { font-family: var(--font-display); font-size: 0.86rem; color: var(--muted); line-height: 1.3; }
+.item .i-state { flex: none; align-self: center; font-family: var(--font-display); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.item.read .i-title { font-weight: 500; color: var(--muted); }
+.item:hover .i-title { text-decoration: underline; }
+.person { border-bottom: 1px solid var(--rule); padding: 16px 0; display: flex; flex-direction: column; gap: 10px; }
+.person-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.person-head b { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; line-height: 1.2; }
+.person-head span { display: block; font-family: var(--font-display); font-size: 0.88rem; color: var(--muted); line-height: 1.3; }
+.person-links { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-display); font-size: 0.92rem; }
+.person-links a { color: var(--accent); }
+.person .row { flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: 34px; }
+.empty { border: 1px dashed var(--rule); border-radius: 14px; padding: 18px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="#reading">The other feed</a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#reading" data-tab="reading">Reading</a>
+    <a href="#deck" data-tab="deck">Deck</a>
+    <a href="#following" data-tab="following">Following</a>
+  </nav>
+</header>
+<main id="view"><div class="wrap"><p class="note">Loading the deck…</p></div></main>
+
+<script type="module">
+/* The other feed.
+   Content: dossiers.json (the base deck) + documents in the shared db collection "dossiers"
+   (added later by Claude, either from a chat session or from the Find button on this page).
+   Personal state (read / kept / following) lives in the viewer's private db document
+   data/users/<id>/state, mirrored to localStorage so the page opens instantly. */
+
+const KINDS = {
+  discovery: 'Discovery', cure: 'Cure', explore: 'Exploration',
+  restore: 'Restoration', build: 'Build', craft: 'Craft',
+};
+const LS_STATE = 'tof:state:v1';
+const LS_FINDS = 'tof:finds:v1';
+const view = document.getElementById('view');
+
+/* ---------- tiny DOM helper: data only ever goes in as text ---------- */
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return e;
+}
+const ICONS = {
+  keep: '<path d="M6 3h12v18l-6-4.5L6 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  kept: '<path d="M6 3h12v18l-6-4.5L6 21z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  listen: '<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/>',
+  next: '<path d="M5 12h13M12.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+};
+function icon(name) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = ICONS[name]; // static markup above, never data
+  return s;
+}
+
+/* ---------- cleaning: everything from the db or from Claude passes through here ---------- */
+const str = (v, max = 4000) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const web = (v) => { const s = str(v, 700); return /^https:\/\/[^\s]+$/i.test(s) ? s : ''; };
+const arr = (v) => (Array.isArray(v) ? v : []);
+const slug = (s) => str(s, 90).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+function clean(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const d = {
+    id: slug(raw.id) || slug(raw.who),
+    kind: Object.hasOwn(KINDS, raw.kind) ? raw.kind : 'discovery',
+    title: str(raw.title, 160), who: str(raw.who, 120), role: str(raw.role, 120),
+    where: str(raw.where, 100), since: str(String(raw.since ?? ''), 12),
+    hook: str(raw.hook, 800),
+    story: arr(raw.story).map((p) => str(p, 1800)).filter(Boolean).slice(0, 9),
+    numbers: arr(raw.numbers).map((n) => ({ value: str(n?.value, 28), label: str(n?.label, 140) })).filter((n) => n.value).slice(0, 4),
+    how: str(raw.how, 1800), hard: str(raw.hard, 1500), next: str(raw.next, 1200),
+    follow: arr(raw.follow).map((l) => ({ label: str(l?.label, 100), url: web(l?.url) })).filter((l) => l.url).slice(0, 4),
+    rabbit: arr(raw.rabbit).map((l) => ({
+      label: str(l?.label, 160), url: web(l?.url),
+      type: ['watch', 'read', 'listen'].includes(l?.type) ? l.type : 'read',
+      mins: Number.isFinite(Number(l?.mins)) && Number(l.mins) > 0 ? Math.round(Number(l.mins)) : 0,
+      note: str(l?.note, 240),
+    })).filter((l) => l.url && l.label).slice(0, 5),
+    sources: arr(raw.sources).map((l) => ({ title: str(l?.title, 180), url: web(l?.url) })).filter((l) => l.url).slice(0, 8),
+    asof: str(raw.asof, 24), found: raw.found === true, foundAt: Number(raw.foundAt) || 0,
+  };
+  return d.id && d.title && d.hook && d.story.length ? d : null;
+}
+
+/* ---------- state ---------- */
+const deck = new Map();          // id -> dossier
+let st = { seen: {}, kept: {}, following: {}, last: '' };   // values: timestamps, 0 = removed
+let currentId = '';
+let deckFilter = 'all';
+try { st = Object.assign(st, JSON.parse(localStorage.getItem(LS_STATE) || '{}')); } catch {}
+for (const k of ['seen', 'kept', 'following']) if (!st[k] || typeof st[k] !== 'object') st[k] = {};
+
+const isSeen = (id) => !!st.seen[id];
+const isKept = (id) => !!st.kept[id];
+const personKey = (d) => slug(d.who) || d.id;
+const isFollowing = (d) => { const f = st.following[personKey(d)]; return !!(f && f.at && !f.off); };
+
+/* The parts of a that b lacks or holds differently, as a patch; null if none. */
+function differ(a, b) {
+  let out = null;
+  for (const [k, v] of Object.entries(a || {})) {
+    const w = b?.[k];
+    if (v && typeof v === 'object') { const sub = differ(v, w && typeof w === 'object' ? w : {}); if (sub) (out ??= {})[k] = sub; }
+    else if (v !== w && !(!v && w == null)) (out ??= {})[k] = v;
+  }
+  return out;
+}
+/* Re-render a list view, unless that would wipe something the reader is in the middle of. */
+function softRefresh() {
+  if (document.activeElement?.tagName === 'INPUT' || view.querySelector('.answer:not([hidden])')) return;
+  refresh();
+}
+function merge(into, patch) {
+  for (const [k, v] of Object.entries(patch)) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) into[k] = merge(into[k] && typeof into[k] === 'object' ? into[k] : {}, v);
+    else into[k] = v;
+  }
+  return into;
+}
+
+/* ---------- cloud (all optional: the page reads fine without any of it) ---------- */
+let db = null, stateRef = null, remoteKnown = false, remoteExists = false, writing = false, pending = null;
+let sample = null, canSearch = false, tts = null;
+
+function saveLocal() { try { localStorage.setItem(LS_STATE, JSON.stringify(st)); } catch {} }
+function save(patch) {
+  merge(st, patch); saveLocal();
+  pending = merge(pending || {}, JSON.parse(JSON.stringify(patch)));
+  flush();
+}
+async function flush() {
+  if (!stateRef || !remoteKnown || writing || !pending) return;
+  const p = pending; pending = null; writing = true;
+  try {
+    if (remoteExists) await stateRef.update(p);
+    else { await stateRef.set({ seen: st.seen, kept: st.kept, following: st.following, last: st.last }); remoteExists = true; }
+  } catch (e) { /* the local copy still holds it; the next change tries again */ }
+  writing = false;
+  if (pending) flush();
+}
+async function initCloud() {
+  const use = (name) => { try { return window.claude?.use ? window.claude.use(name) : Promise.resolve(null); } catch { return Promise.resolve(null); } };
+  use('sample').then(async (s) => {
+    if (!s) return;
+    sample = s;
+    try { canSearch = !!(await s.limits())?.webSearch; } catch { canSearch = false; }
+    const y = scrollY; refresh(); scrollTo(0, y);
+  });
+  use('tts').then((t) => {
+    if (!t) return;
+    tts = t;
+    try {
+      t.onState(({ state }) => { speaking = state === 'speaking' || state === 'paused'; if (!speaking) markLine(null); paintBar(); });
+      t.onLine(({ id }) => markLine(id));
+    } catch {}
+    paintBar();
+  });
+  db = await use('db');
+  if (!db) return;
+  try {
+    db.collection('dossiers').onSnapshot((snap) => {
+      const before = deck.size;
+      for (const doc of snap.docs) {
+        const d = clean({ ...doc.data(), id: doc.id });
+        if (d) deck.set(d.id, d);
+      }
+      if (deck.size !== before && (route().name !== 'reading' || !currentId)) softRefresh();
+    }, () => {});
+  } catch {}
+  const user = await use('user');
+  let uid = null;
+  try { uid = user ? await user.id() : null; } catch {}
+  if (!uid) return;
+  try {
+    stateRef = db.doc('data/users/' + uid + '/state');
+    stateRef.onSnapshot((snap) => {
+      const remote = snap.exists ? JSON.parse(JSON.stringify(snap.data() || {})) : {};
+      const mine = { seen: st.seen, kept: st.kept, following: st.following };
+      const lastHere = st.last;
+      if (snap.exists) {
+        // Nothing is ever deleted (un-keeping writes 0), so the two copies can simply be laid
+        // over each other: the cloud copy first, then whatever this device has not sent yet.
+        const was = JSON.stringify(mine);
+        st = merge(merge(merge({ seen: {}, kept: {}, following: {}, last: st.last }, mine), remote), pending ? JSON.parse(JSON.stringify(pending)) : {});
+        st.last = lastHere;
+        saveLocal();
+        if (JSON.stringify({ seen: st.seen, kept: st.kept, following: st.following }) !== was) { if (route().name === 'reading') paintBar(); else softRefresh(); }
+      }
+      if (!snap.metadata?.fromCache) {
+        const first = !remoteKnown;
+        remoteKnown = true; remoteExists = snap.exists;
+        if (first) {
+          // send up anything this device knew that the cloud copy does not (read offline, or before sign-in)
+          const extra = differ(mine, remote);
+          if (extra) pending = merge(extra, pending || {});
+        }
+        flush();
+      }
+    }, () => {});
+  } catch {}
+}
+
+/* ---------- routing: #reading, #deck, #following, or #r-<dossier id> ---------- */
+function route() {
+  const hash = decodeURIComponent(location.hash.replace(/^#/, ''));
+  if (hash === 'deck' || hash === 'following') return { name: hash };
+  if (hash.startsWith('r-') && deck.has(hash.slice(2))) return { name: 'reading', id: hash.slice(2) };
+  return { name: 'reading' };
+}
+function go(hash) { if (location.hash === '#' + hash) refresh(); else location.hash = hash; }
+function refresh() {
+  const r = route();
+  for (const a of document.querySelectorAll('.tabs a')) {
+    if (a.dataset.tab === r.name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  if (r.name === 'deck') return renderDeck();
+  if (r.name === 'following') return renderFollowing();
+  const id = r.id || currentId || pick();
+  if (!id) return renderEnd();
+  renderDossier(deck.get(id), id !== currentId);
+}
+addEventListener('hashchange', () => { stopListening(); refresh(); scrollTo(0, 0); });
+
+/* Deal an unread dossier, of a different kind from the last one where possible. */
+function pick(exclude) {
+  const unread = [...deck.values()].filter((d) => !isSeen(d.id) && d.id !== exclude);
+  if (!unread.length) return '';
+  const lastKind = deck.get(st.last)?.kind || deck.get(exclude)?.kind;
+  const fresh = unread.filter((d) => d.kind !== lastKind);
+  const pool = fresh.length ? fresh : unread;
+  return pool[Math.floor(Math.random() * pool.length)].id;
+}
+
+/* ---------- reading ---------- */
+const words = (d) => [d.hook, ...d.story, d.how, d.hard, d.next].join(' ').split(/\s+/).filter(Boolean).length;
+const TAG = { watch: 'Watch', read: 'Read', listen: 'Listen' };
+function mins(n) { return n >= 60 ? (Math.round(n / 6) / 10) + ' hr' : n + ' min'; }
+function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } }
+function linkRow(tag, title, note, url) {
+  return h('li', null, h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' },
+    tag != null && h('span', { class: 'l-tag' }, [].concat(tag).filter(Boolean).map((t) => h('span', null, t))),
+    h('span', { class: 'l-main' }, h('span', { class: 'l-title' }, title), note && h('span', { class: 'l-note' }, note))));
+}
+
+let seenWatcher = null, speaking = false, askCtl = null;
+function renderDossier(d, dealt) {
+  seenWatcher?.disconnect(); askCtl?.abort();
+  currentId = d.id;
+  if (st.last !== d.id) { st.last = d.id; saveLocal(); }
+  if (location.hash !== '#r-' + d.id) history.replaceState(null, '', '#r-' + d.id);
+  document.documentElement.dataset.kind = d.kind;
+
+  const followBtn = h('button', { class: 'pill', type: 'button', 'aria-pressed': String(isFollowing(d)), onclick: () => toggleFollow(d, followBtn) },
+    isFollowing(d) ? 'Following' : 'Follow');
+
+  const cover = h('header', { class: 'cover' + (dealt ? ' deal' : '') },
+    h('div', { class: 'cover-top' }, h('span', null, KINDS[d.kind]), h('span', null, d.where)),
+    h('h1', { class: 'title' }, d.title),
+    h('div', { class: 'cover-foot' },
+      h('div', { class: 'who' }, h('b', null, d.who), h('span', null, [d.role, d.since && 'since ' + d.since].filter(Boolean).join(' · '))),
+      followBtn));
+
+  let line = 0;
+  const say = (text) => h('p', { 'data-line': 'l' + (line++) }, text);
+  const readMin = Math.max(2, Math.round(words(d) / 220));
+
+  const afterStory = h('section', { class: 'block' }, h('h2', null, 'How it works'), say(d.how));
+  const text = h('div', { class: 'text' },
+    h('section', null, h('p', { class: 'eyebrow' }, '20 seconds'), h('p', { class: 'hook', 'data-line': 'l' + (line++) }, d.hook)),
+    d.numbers.length > 0 && h('ul', { class: 'numbers' }, d.numbers.map((n) => h('li', null, h('b', null, n.value), h('span', null, n.label)))),
+    h('section', { class: 'story' }, h('p', { class: 'eyebrow' }, readMin + ' minutes'), d.story.map(say)),
+    d.how && afterStory,
+    d.hard && h('section', { class: 'block' }, h('h2', null, 'The hard part'), say(d.hard)),
+    d.next && h('section', { class: 'block' }, h('h2', null, 'What to watch for'), say(d.next)),
+    d.follow.length > 0 && h('section', null, h('p', { class: 'eyebrow' }, 'Follow their work'),
+      h('ul', { class: 'links' }, d.follow.map((l) => linkRow(null, l.label || host(l.url), host(l.url), l.url)))),
+    d.rabbit.length > 0 && h('section', null, h('p', { class: 'eyebrow' }, 'When you have an evening'),
+      h('ul', { class: 'links' }, d.rabbit.map((l) => linkRow([TAG[l.type], l.mins ? mins(l.mins) : ''], l.label, l.note, l.url)))),
+    askBox(d),
+    h('section', null, h('p', { class: 'eyebrow' }, 'Sources'),
+      h('ul', { class: 'links sources' }, d.sources.map((l) => linkRow(null, l.title || host(l.url), host(l.url), l.url))),
+      h('p', { class: 'note', style: 'margin:10px 0 0' },
+        d.found ? 'Claude found and wrote this one from a live web search. Check the sources before you repeat it.'
+                : 'Researched from the sources above' + (d.asof ? '. Latest news in here: ' + d.asof + '.' : '.')),
+      sample && canSearch && h('div', { class: 'row', style: 'margin-top:16px' },
+        h('button', { class: 'btn quiet', type: 'button', id: 'more-like', onclick: (e) => {
+          if (finding) return;
+          e.currentTarget.disabled = true; e.currentTarget.textContent = 'Looking. Keep reading, it will tell you when it is ready.';
+          find('someone doing work close to this, but a different person or team: ' + d.who + ', ' + d.title);
+        } }, 'Find someone like this'))),
+  );
+
+  const bar = h('div', { class: 'bar', id: 'bar' });
+  view.replaceChildren(h('article', { class: 'dossier', 'data-kind': d.kind }, cover, text, bar));
+  paintBar();
+
+  // "Read" means you got through the story, not that you opened it.
+  if (!isSeen(d.id) && 'IntersectionObserver' in window) {
+    seenWatcher = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { seenWatcher.disconnect(); save({ seen: { [d.id]: Date.now() } }); }
+    }, { threshold: 0.2 });
+    seenWatcher.observe(d.how ? afterStory : text.lastElementChild);
+  }
+}
+function paintBar() {
+  const bar = document.getElementById('bar'); const d = deck.get(currentId);
+  if (!bar || !d) return;
+  const kept = isKept(d.id);
+  bar.replaceChildren(
+    h('button', { type: 'button', 'aria-pressed': String(kept), onclick: () => { save({ kept: { [d.id]: kept ? 0 : Date.now() } }); paintBar(); } },
+      icon(kept ? 'kept' : 'keep'), kept ? 'Kept' : 'Keep'),
+    tts && h('button', { type: 'button', 'aria-pressed': String(speaking), onclick: () => (speaking ? stopListening() : listen(d)) },
+      icon(speaking ? 'stop' : 'listen'), speaking ? 'Stop' : 'Listen'),
+    h('button', { type: 'button', class: 'next', onclick: next }, 'Next', icon('next')));
+}
+function next() {
+  stopListening();
+  const id = pick(currentId);
+  if (!id) { currentId = ''; history.pushState(null, '', '#reading'); renderEnd(); scrollTo(0, 0); return; }
+  history.pushState(null, '', '#r-' + id);
+  renderDossier(deck.get(id), true); scrollTo(0, 0);
+}
+function toggleFollow(d, btn) {
+  const on = !isFollowing(d);
+  save({ following: { [personKey(d)]: on ? { who: d.who, role: d.role, from: d.id, at: Date.now(), off: false } : { off: true } } });
+  btn.setAttribute('aria-pressed', String(on)); btn.textContent = on ? 'Following' : 'Follow';
+}
+
+/* listen */
+let listenRun = 0;
+function listen(d) {
+  if (!tts) return;
+  const run = ++listenRun;
+  const nodes = [...view.querySelectorAll('[data-line]')];
+  const lines = [{ id: 'intro', text: d.title + '. ' + d.who + (d.where ? ', ' + d.where : '') + '.' },
+    ...nodes.map((n) => ({ id: n.dataset.line, text: n.textContent.slice(0, 1900) }))];
+  speaking = true; paintBar();
+  Promise.resolve().then(() => tts.speak(lines)).catch(() => {}).finally(() => { if (run === listenRun) { speaking = false; markLine(null); paintBar(); } });
+}
+function stopListening() { listenRun++; if (tts && speaking) { try { tts.stop(); } catch {} } speaking = false; markLine(null); }
+function markLine(id) {
+  for (const n of view.querySelectorAll('.speaking')) n.classList.remove('speaking');
+  if (id) view.querySelector('[data-line="' + CSS.escape(id) + '"]')?.classList.add('speaking');
+}
+
+/* ---------- asking Claude ---------- */
+const WHY = {
+  not_granted: 'Claude is switched off for this page, so this part is unavailable.',
+  sampling_disabled: 'Claude is not available on this account.',
+  rate_limited: 'You have hit a usage limit for now. Try again in a while.',
+  session_expired: 'You have been signed out. Sign in again and retry.',
+  refused: 'Claude declined that one. Try asking it differently.',
+  invalid_json: 'The answer came back garbled. Try again.',
+  cancelled: '',
+};
+const why = (e) => WHY[e?.code] ?? 'Something went wrong on the way to Claude. Try again.';
+const plain = (t) => t.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '').replace(/【[^】]*】/g, '');
+function brief(d) {
+  return [`${d.who} (${d.role}; ${d.where})`, d.title, d.hook, ...d.story, 'How it works: ' + d.how, 'The hard part: ' + d.hard, 'Next: ' + d.next].join('\n\n').slice(0, 9000);
+}
+function sourceList(sources) {
+  const ok = arr(sources).map((s) => ({ title: str(s?.title, 160), url: str(s?.url, 700) })).filter((s) => /^https?:\/\//i.test(s.url)).slice(0, 8);
+  return ok.length ? h('ul', { class: 'links sources answer-src' }, ok.map((s) => linkRow(null, s.title || host(s.url), host(s.url), s.url))) : null;
+}
+/* One streaming question. Returns the controls to drop into a section. */
+function asker({ placeholder, chips, build }) {
+  const out = h('p', { class: 'answer', hidden: true });
+  const src = h('div');
+  const status = h('p', { class: 'note', style: 'margin:10px 0 0', hidden: true });
+  const input = h('input', { type: 'text', id: 'q-' + Math.random().toString(36).slice(2, 8), placeholder, 'aria-label': placeholder, autocomplete: 'off', enterkeyhint: 'send' });
+  const send = h('button', { class: 'btn', type: 'submit' }, 'Ask');
+  let ctl = null;
+  async function run(q) {
+    q = str(q, 500); if (!q || !sample) return;
+    ctl?.abort(); const mine = ctl = askCtl = new AbortController();
+    out.hidden = false; out.textContent = canSearch ? 'Searching and thinking…' : 'Thinking…';
+    src.replaceChildren(); status.hidden = true; send.textContent = 'Stop'; send.type = 'button';
+    send.onclick = () => mine.abort();
+    try {
+      const res = await sample(build(q), { signal: mine.signal, webSearch: canSearch, onText: ({ text }) => { if (ctl === mine) out.textContent = plain(text); } });
+      if (ctl !== mine) return;
+      out.textContent = plain(res.text);
+      const list = sourceList(res.sources); if (list) src.replaceChildren(list);
+      status.hidden = false;
+      status.textContent = canSearch ? (list ? 'Answered by Claude with a live web search.' : 'Answered by Claude.') : "Answered from Claude's memory, without a web search, so it may be out of date.";
+      if (res.truncated) status.textContent += ' The answer was cut short.';
+    } catch (e) {
+      if (ctl !== mine) return;
+      out.textContent = e?.text ? plain(e.text) : ''; out.hidden = !out.textContent;
+      const msg = why(e); status.hidden = !msg; status.textContent = msg;
+    } finally { if (ctl === mine) { send.textContent = 'Ask'; send.type = 'submit'; send.onclick = null; } }
+  }
+  const form = h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); run(input.value); } }, input, send);
+  const chipRow = chips?.length ? h('div', { class: 'chips' }, chips.map((c) => h('button', { class: 'chip', type: 'button', onclick: () => { input.value = c; run(c); } }, c))) : null;
+  return { nodes: [chipRow, form, out, src, status], run };
+}
+function askBox(d) {
+  if (!sample) return null;
+  const a = asker({
+    placeholder: 'Ask anything about this',
+    chips: ["What's the latest on this?", 'Explain the mechanism more simply', 'What are the doubts?', 'Who else is working on this?'],
+    build: (q) => 'A curious reader of a reading app has just read the dossier below and asks a question. '
+      + 'Answer in plain prose of 120 to 220 words. No markdown, no headings, no bullet lists. Be specific: names, numbers, dates, mechanisms. '
+      + 'Do not repeat what the dossier already says. If something is uncertain or disputed, say so plainly. Today is ' + new Date().toDateString() + '.\n\n'
+      + 'DOSSIER\n' + brief(d) + '\n\nQUESTION\n' + q,
+  });
+  return h('section', { class: 'ask' }, h('h2', null, 'Ask about this'), a.nodes);
+}
+
+/* ---------- finding someone new ---------- */
+const SHAPE = `{
+ "id": "kebab-case-slug",
+ "kind": "discovery | cure | explore | restore | build | craft",
+ "title": "headline of at most 70 characters that says what is being done",
+ "who": "person or team name", "role": "at most 8 words", "where": "place, country", "since": "year the work began",
+ "hook": "2 to 3 sentences, at most 60 words, the 20-second version",
+ "story": ["5 to 7 paragraphs of 60 to 110 words each"],
+ "numbers": [{"value": "short figure with unit", "label": "what it measures"}],
+ "how": "80 to 140 words on the mechanism, plain enough to retell",
+ "hard": "50 to 100 words on what nearly killed it or still does not work",
+ "next": "40 to 80 words on the next milestone to watch for",
+ "follow": [{"label": "where the link goes", "url": "https://..."}],
+ "rabbit": [{"label": "title", "url": "https://...", "type": "watch | read | listen", "mins": 45, "note": "why it is worth the time"}],
+ "sources": [{"title": "page title", "url": "https://..."}],
+ "asof": "month and year of the latest development you confirmed"
+}`;
+function findPrompt(topic) {
+  const have = [...deck.values()].slice(-120).map((d) => '- ' + d.who + ': ' + d.title).join('\n');
+  const recent = [...deck.values()].filter((d) => isSeen(d.id)).sort((a, b) => st.seen[b.id] - st.seen[a.id]).slice(0, 6).map((d) => KINDS[d.kind]);
+  return 'You are the editor of a personal reading app called "The other feed". Its reader wants to meet the extraordinary people who rarely '
+    + 'show up on social media: people making scientific discoveries, curing diseases, exploring oceans, restoring forests, building and inventing '
+    + 'things, composing music, making things that will outlive them. He wants to find them and follow their work.\n\n'
+    + 'Find ONE real person or team doing such work and write a dossier on them. Search the web to choose the subject and to confirm every fact. '
+    + 'Today is ' + new Date().toDateString() + ', so check where the work stands now.\n\n'
+    + (topic ? 'The reader asked for: "' + topic + '". Stay close to that.\n\n'
+             : 'Choose the subject yourself. Prefer someone a well-read person has not already heard of, anywhere in the world.'
+               + (recent.length ? ' He has recently been reading: ' + recent.join(', ') + '. Pick a different kind of work.' : '') + '\n\n')
+    + 'He already has these, so choose someone else:\n' + (have || '- nothing yet') + '\n\n'
+    + 'Rules. Every name, date, number and mechanism must come from a page you found in this search; leave out anything you cannot confirm. '
+    + 'No direct quotes unless you saw the exact words. Only use URLs that appeared in your search results, each starting with https://. '
+    + 'Give exactly 4 numbers, 1 to 3 follow links (where the person or project posts new work), 2 to 4 rabbit-hole links (a documentary, long talk, '
+    + 'long article, podcast or the paper) and 3 to 6 sources. Write like a sharp, warm friend explaining across a table: plain words, real mechanisms, '
+    + 'specific over grand. No hype words, no moralising, no rhetorical questions, no em dashes.\n\n'
+    + 'Reply with only one JSON object, no code fence and no other text, in exactly this shape:\n' + SHAPE;
+}
+let finding = null;   // { ctl, started, stage } while a search runs; survives tab switches
+let findNote = '';
+async function find(topic) {
+  if (!sample || finding) return;
+  finding = { ctl: new AbortController(), started: Date.now(), stage: 'Searching for someone worth your time…' };
+  findNote = ''; paintFinder();
+  const tick = setInterval(() => paintFinder(), 1000);
+  try {
+    const raw = await sample.json(findPrompt(str(topic, 200)), {
+      signal: finding.ctl.signal, webSearch: true, modelTier: 'complex', cache: false,
+      onText: () => { if (finding) finding.stage = 'Found someone. Writing it up…'; },
+    });
+    const d = clean({ ...raw, found: true, foundAt: Date.now() });
+    if (!d) throw { code: 'invalid_json' };
+    while (deck.has(d.id)) d.id = (d.id.slice(0, 50) + '-' + Math.random().toString(36).slice(2, 6));
+    deck.set(d.id, d);
+    let stored = false;
+    if (db) { try { await db.collection('dossiers').doc(d.id).set(d); stored = true; } catch {} }
+    if (!stored) { try { const f = JSON.parse(localStorage.getItem(LS_FINDS) || '[]'); f.push(d); localStorage.setItem(LS_FINDS, JSON.stringify(f.slice(-40))); } catch {} }
+    clearInterval(tick); finding = null;
+    if (route().name !== 'reading' || !currentId) go('r-' + d.id);
+    else { paintFinder(); notice('New in your deck: ' + d.who, 'Open', () => go('r-' + d.id)); }
+    return;
+  } catch (e) {
+    findNote = why(e);
+  }
+  clearInterval(tick); finding = null; paintFinder();
+  if (findNote && !document.getElementById('finder')) notice(findNote);
+}
+function notice(text, label, act) {
+  document.getElementById('notice')?.remove();
+  const n = h('div', { class: 'notice', id: 'notice', role: 'status' }, h('span', null, text),
+    label && h('button', { class: 'btn', type: 'button', onclick: () => { n.remove(); act(); } }, label),
+    h('button', { class: 'btn quiet', type: 'button', onclick: () => n.remove() }, 'Dismiss'));
+  document.querySelector('.top').after(n);
+}
+function finderBox() {
+  if (!sample) return null;
+  const box = h('section', { class: 'finder', id: 'finder' });
+  paintFinder(box);
+  return box;
+}
+function paintFinder(box) {
+  box = box?.nodeType ? box : document.getElementById('finder'); if (!box) return;
+  if (finding) {
+    const s = Math.round((Date.now() - finding.started) / 1000);
+    const time = box.querySelector('[data-time]');
+    if (time) { time.textContent = finding.stage + ' ' + s + ' s'; return; }
+    box.replaceChildren(h('h2', null, 'Finding someone new'),
+      h('p', { class: 'note', 'data-time': true, style: 'margin:0 0 12px' }, finding.stage + ' ' + s + ' s'),
+      h('div', { class: 'row' }, h('button', { class: 'btn quiet', type: 'button', onclick: () => finding?.ctl.abort() }, 'Stop')),
+      h('p', { class: 'note' }, 'This usually takes a minute or two. You can go and read something else; it will tell you when it is ready.'));
+    return;
+  }
+  if (!canSearch) {
+    box.replaceChildren(h('h2', null, 'Find someone new'),
+      h('p', { class: 'note', style: 'margin:0' }, 'Finding new people needs a live web search, which is not available in this view. Open the page in the Claude app or on claude.ai.'));
+    return;
+  }
+  const input = h('input', { type: 'text', id: 'find-topic', placeholder: 'Anything in particular? (optional)', 'aria-label': 'What to look for, optional', autocomplete: 'off', enterkeyhint: 'search' });
+  box.replaceChildren(h('h2', null, 'Find someone new'),
+    h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); find(input.value); } }, input, h('button', { class: 'btn', type: 'submit' }, 'Find')),
+    h('p', { class: 'note' }, findNote || 'Claude searches the web for someone who is not in your deck yet and writes a full dossier with sources. Leave the box empty to be surprised, or type something like "deep sea", "someone in India" or "instrument makers".'));
+}
+
+/* ---------- end of the deck ---------- */
+function renderEnd() {
+  document.documentElement.removeAttribute('data-kind');
+  const all = [...deck.values()];
+  view.replaceChildren(h('div', { class: 'wrap stack' },
+    h('section', null, h('h2', null, all.length ? 'You have read the whole deck' : 'The deck is empty'),
+      h('p', { style: 'margin:0' }, all.length ? 'Nothing is waiting for you. Find someone new whenever you feel like it, or go back to one you liked.'
+                                              : 'The dossiers did not load. Reload the page to try again.')),
+    finderBox(),
+    all.length > 0 && h('div', { class: 'row' },
+      h('button', { class: 'btn quiet', type: 'button', onclick: () => { const d = all[Math.floor(Math.random() * all.length)]; go('r-' + d.id); } }, 'Reread one at random'),
+      h('button', { class: 'btn quiet', type: 'button', onclick: () => go('deck') }, 'Open the deck'))));
+}
+
+/* ---------- deck ---------- */
+function itemRow(d) {
+  const state = isKept(d.id) ? 'Kept' : isSeen(d.id) ? 'Read' : '';
+  return h('li', { 'data-kind': d.kind }, h('a', { class: 'item' + (isSeen(d.id) ? ' read' : ''), href: '#r-' + d.id },
+    h('span', { class: 'swatch' }),
+    h('span', { class: 'i-main' }, h('span', { class: 'i-title' }, d.title), h('span', { class: 'i-meta' }, [KINDS[d.kind], d.who, d.where].filter(Boolean).join(' · '))),
+    state && h('span', { class: 'i-state' }, state)));
+}
+function deckRows() {
+  const all = [...deck.values()].sort((a, b) => (b.foundAt || 0) - (a.foundAt || 0) || a.title.localeCompare(b.title));
+  return all.filter((d) => deckFilter === 'all' || (deckFilter === 'kept' ? isKept(d.id) : d.kind === deckFilter));
+}
+function renderDeck() {
+  document.documentElement.removeAttribute('data-kind');
+  const present = new Set([...deck.values()].map((d) => d.kind));
+  const opts = [['all', 'Everything'], ...Object.entries(KINDS).filter(([k]) => present.has(k)), ['kept', 'Kept']];
+  const rows = deckRows();
+  view.replaceChildren(h('div', { class: 'wrap' },
+    finderBox(),
+    h('div', { class: 'filters', role: 'group', 'aria-label': 'Filter the deck' }, opts.map(([k, label]) =>
+      h('button', { class: 'chip', type: 'button', 'aria-pressed': String(deckFilter === k), onclick: () => { deckFilter = k; renderDeck(); } }, label))),
+    rows.length ? h('ul', { class: 'list', id: 'deck-list' }, rows.map(itemRow))
+                : h('p', { class: 'empty note' }, deckFilter === 'kept' ? 'Nothing kept yet. Tap Keep on a dossier you want to find again.' : 'Nothing here yet.')));
+}
+addEventListener('claude:export', (e) => {
+  try {
+    e.detail.setRows('#deck-list', deckRows().map((d) => ({
+      Title: d.title, Who: d.who, Kind: KINDS[d.kind], Where: d.where, 'In short': d.hook,
+      Status: [isSeen(d.id) && 'read', isKept(d.id) && 'kept'].filter(Boolean).join(', '),
+      Follow: d.follow.map((l) => l.url).join(' '),
+    })));
+  } catch {}
+});
+
+/* ---------- following ---------- */
+function renderFollowing() {
+  document.documentElement.removeAttribute('data-kind');
+  const people = Object.entries(st.following).filter(([, f]) => f && f.at && !f.off).sort((a, b) => b[1].at - a[1].at);
+  const kept = [...deck.values()].filter((d) => isKept(d.id)).sort((a, b) => st.kept[b.id] - st.kept[a.id]);
+  view.replaceChildren(h('div', { class: 'wrap stack' },
+    h('section', null, h('h2', null, 'People you follow'),
+      people.length ? people.map(([key, f]) => personCard(key, f))
+        : h('p', { class: 'empty note' }, 'Nobody yet. Tap Follow on the cover of anyone whose work you want to keep track of. Then come here and ask what they have done lately.')),
+    h('section', null, h('h2', null, 'Kept'),
+      kept.length ? h('ul', { class: 'list' }, kept.map(itemRow))
+        : h('p', { class: 'empty note' }, 'Nothing kept yet. Tap Keep on a dossier you want to find again.'))));
+}
+function personCard(key, f) {
+  const d = deck.get(f.from);
+  const who = str(f.who, 120) || d?.who || key;
+  const card = h('div', { class: 'person', 'data-kind': d?.kind },
+    h('div', { class: 'person-head' },
+      h('div', null, h('b', null, who), h('span', null, str(f.role, 120) || d?.role || '')),
+      h('button', { class: 'btn quiet', type: 'button', onclick: () => { save({ following: { [key]: { off: true } } }); renderFollowing(); } }, 'Unfollow')),
+    d && h('div', { class: 'person-links' },
+      h('a', { href: '#r-' + d.id }, 'The dossier'),
+      d.follow.map((l) => h('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer' }, l.label || host(l.url)))));
+  if (sample) {
+    const a = asker({
+      placeholder: 'Ask about ' + who,
+      chips: ['What have they done lately?'],
+      build: (q) => 'A reader follows the work of ' + who + (d ? ' (' + d.role + '; ' + d.where + ')' : '') + ' and asks a question. '
+        + (canSearch ? 'Search the web for their most recent work and news. ' : '')
+        + 'Answer in plain prose of 100 to 200 words. No markdown, no headings, no bullet lists. Lead with the newest concrete development and its date. '
+        + 'If you find nothing new, say so. Today is ' + new Date().toDateString() + '.\n\n'
+        + (d ? 'WHAT THE READER ALREADY KNOWS\n' + brief(d).slice(0, 3500) + '\n\n' : '') + 'QUESTION\n' + q,
+    });
+    card.append(...a.nodes.filter(Boolean));
+  }
+  return card;
+}
+
+/* ---------- boot ---------- */
+async function boot(saved) {
+  try {
+    const res = await fetch('dossiers.json');
+    for (const raw of await res.json()) { const d = clean(raw); if (d) deck.set(d.id, d); }
+  } catch {}
+  try { for (const raw of JSON.parse(localStorage.getItem(LS_FINDS) || '[]')) { const d = clean(raw); if (d && !deck.has(d.id)) deck.set(d.id, d); } } catch {}
+  if (saved?.id && deck.has(saved.id) && !location.hash) currentId = saved.id;
+  refresh();
+  initCloud();
+}
+window.claude?.hot?.snapshot?.(() => ({ id: currentId }));
+if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
